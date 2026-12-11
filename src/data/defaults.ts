@@ -1,10 +1,49 @@
 import type {
   ERaporState,
+  KokurikulerTemplate,
   SchoolInfo,
   Student,
   Subject,
 } from '../types/erapor';
 import { buildCompetencyDescription } from '../utils/description';
+
+export const DEFAULT_KOKURIKULER_TEMPLATES: KokurikulerTemplate[] = [
+  {
+    id: 'kok-tpl-1',
+    tema: 'Gaya Hidup Berkelanjutan',
+    namaKegiatan: 'Bank Sampah Cilik & Kompos Sekolah',
+    deskripsiTemplate:
+      'Ananda {nama} menunjukkan keterlibatan aktif dalam kegiatan pengelolaan sampah sekolah dan mampu bekerja sama dengan baik dalam kelompok.',
+  },
+  {
+    id: 'kok-tpl-2',
+    tema: 'Kearifan Lokal',
+    namaKegiatan: 'Mengenal Ragam Budaya dan Kuliner Nusantara',
+    deskripsiTemplate:
+      'Ananda {nama} mampu mengeksplorasi tradisi daerah dengan penuh rasa ingin tahu dan menyajikan karya pameran kelas secara percaya diri.',
+  },
+  {
+    id: 'kok-tpl-3',
+    tema: 'Gerakan Tujuh Kebiasaan Anak Indonesia Hebat',
+    namaKegiatan: 'Pembiasaan Karakter, Literasi Pagi, dan Kepedulian Sosial',
+    deskripsiTemplate:
+      'Ananda {nama} membiasakan perilaku disiplin, gemar membaca setiap pagi, serta menunjukkan sikap santun dan peduli terhadap teman di lingkungan sekolah.',
+  },
+  {
+    id: 'kok-tpl-4',
+    tema: 'Kewirausahaan & Kemandirian',
+    namaKegiatan: 'Market Day dan Pengolahan Produk Kreatif Siswa',
+    deskripsiTemplate:
+      'Ananda {nama} menunjukkan kreativitas dalam merancang karya sederhana, berlatih berkomunikasi santun, serta bertanggung jawab bersama tim.',
+  },
+  {
+    id: 'kok-tpl-5',
+    tema: 'Literasi & Numerasi Kontekstual',
+    namaKegiatan: 'Pojok Baca Kelas dan Eksplorasi Sains Sederhana',
+    deskripsiTemplate:
+      'Ananda {nama} antusias membaca buku pengayaan dan mampu mengaitkan pengamatan sederhana dengan pengetahuan sehari-hari secara runtut.',
+  },
+];
 
 export const MAX_STUDENTS = 50;
 
@@ -400,6 +439,7 @@ export function createInitialEmptyState(): ERaporState {
       tps: s.tps.map((tp) => ({ ...tp })),
     })),
     students: [],
+    kokurikulerTemplates: DEFAULT_KOKURIKULER_TEMPLATES.map((t) => ({ ...t })),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -554,16 +594,18 @@ export function createDummyDataState(): ERaporState {
       kokurikuler: [
         {
           id: `p5-${idx + 1}-1`,
+          templateId: 'kok-tpl-1',
           tema: 'Gaya Hidup Berkelanjutan',
           judulProjek: 'Bank Sampah Cilik & Kompos Sekolah',
-          dimensi: 'Beriman & Bertakwa, Gotong Royong, Bernalar Kritis',
-          deskripsi: `Ananda ${spec.nama.split(' ')[0]} menunjukkan keterlibatan aktif dalam proyek pengelolaan sampah sekolah dan mampu bekerja sama dengan baik dalam kelompok.`,
+          dimensi: '',
+          deskripsi: `Ananda ${spec.nama.split(' ')[0]} menunjukkan keterlibatan aktif dalam kegiatan pengelolaan sampah sekolah dan mampu bekerja sama dengan baik dalam kelompok.`,
         },
         {
           id: `p5-${idx + 1}-2`,
+          templateId: 'kok-tpl-2',
           tema: 'Kearifan Lokal',
           judulProjek: 'Mengenal Ragam Budaya dan Kuliner Nusantara',
-          dimensi: 'Berkebinekaan Global, Kreatif',
+          dimensi: '',
           deskripsi: `Ananda ${spec.nama.split(' ')[0]} mampu mengeksplorasi tradisi daerah dengan penuh rasa ingin tahu dan menyajikan karya pameran kelas secara percaya diri.`,
         },
       ],
@@ -584,6 +626,7 @@ export function createDummyDataState(): ERaporState {
     school: { ...DEFAULT_SCHOOL },
     subjects,
     students,
+    kokurikulerTemplates: DEFAULT_KOKURIKULER_TEMPLATES.map((t) => ({ ...t })),
     updatedAt: new Date().toISOString(),
   };
 }

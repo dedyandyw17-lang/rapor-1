@@ -1,7 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Printer, X } from 'lucide-react';
-import type { ActiveTab, ERaporState, SchoolInfo, Student, Subject } from './types/erapor';
-import { createDummyDataState } from './data/defaults';
+import type {
+  ActiveTab,
+  ERaporState,
+  KokurikulerTemplate,
+  SchoolInfo,
+  Student,
+  Subject,
+} from './types/erapor';
+import {
+  createDummyDataState,
+  DEFAULT_KOKURIKULER_TEMPLATES,
+} from './data/defaults';
+import {
+  applyCurriculumTpsToState,
+  detectExplicitGradeFromKelas,
+  detectGradeLevelFromKelas,
+  getDefaultKelasLabelForFase,
+  getFaseForGradeLevel,
+} from './data/tpTemplates';
 import {
   loadERaporState,
   saveERaporState,
@@ -11,6 +28,7 @@ import { DashboardView } from './components/DashboardView';
 import { SchoolSettingsView } from './components/SchoolSettingsView';
 import { StudentManagementView } from './components/StudentManagementView';
 import { GradeSpreadsheetView } from './components/GradeSpreadsheetView';
+import { KokurikulerInputView } from './components/KokurikulerInputView';
 import { TpBankView } from './components/TpBankView';
 import { ReportCardView } from './components/ReportCardView';
 
@@ -25,6 +43,7 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
   { id: 'sekolah', label: 'Sekolah' },
   { id: 'siswa', label: 'Data Siswa' },
   { id: 'nilai', label: 'Input Nilai' },
+  { id: 'kokurikuler', label: 'Input Kokurikuler' },
   { id: 'tp', label: 'Bank TP' },
 ];
 
@@ -48,8 +67,75 @@ export default function App() {
     setToast({ id: Date.now(), type, message });
   };
 
-  const handleSchoolChange = (school: SchoolInfo) => {
-    setState((prev) => ({ ...prev, school }));
+  const handleSchoolChange = (updatedSchool: SchoolInfo) => {
+    const prevSchool = state.school;
+    const faseChanged = updatedSchool.fase !== prevSchool.fase;
+    const kelasChanged = updatedSchool.kelas !== prevSchool.kelas;
+
+    let nextSchool = { ...updatedSchool };
+    let shouldSyncTps = false;
+
+    if (faseChanged) {
+      const currentGrade = detectGradeLevelFromKelas(nextSchool.kelas, prevSchool.fase);
+      if (getFaseForGradeLevel(currentGrade) !== nextSchool.fase) {
+        nextSchool.kelas = getDefaultKelasLabelForFase(nextSchool.fase);
+      }
+      shouldSyncTps = true;
+    } else if (kelasChanged) {
+      const explicitGrade = detectExplicitGradeFromKelas(nextSchool.kelas);
+      if (explicitGrade !== null) {
+        const expectedFase = getFaseForGradeLevel(explicitGrade);
+        const prevGrade = detectGradeLevelFromKelas(prevSchool.kelas, prevSchool.fase);
+        if (expectedFase !== nextSchool.fase) {
+          nextSchool.fase = expectedFase;
+        }
+        if (explicitGrade !== prevGrade || expectedFase !== prevSchool.fase) {
+          shouldSyncTps = true;
+        }
+      }
+    }
+
+    if (shouldSyncTps) {
+      const { subjects: syncedSubjects, students: syncedStudents } =
+        applyCurriculumTpsToState(
+          state.subjects,
+          state.students,
+          nextSchool.fase,
+          nextSchool.kelas
+        );
+      setState((prev) => ({
+        ...prev,
+        school: nextSchool,
+        subjects: syncedSubjects,
+        students: syncedStudents,
+      }));
+      notify(
+        'success',
+        `Fase ${nextSchool.fase} (Kelas ${nextSchool.kelas}) diterapkan. Bank TP dan deskripsi rapor otomatis disesuaikan.`
+      );
+      return;
+    }
+
+    setState((prev) => ({ ...prev, school: nextSchool }));
+  };
+
+  const handleSyncTpsToCurrentPhase = () => {
+    const { subjects: syncedSubjects, students: syncedStudents } =
+      applyCurriculumTpsToState(
+        state.subjects,
+        state.students,
+        state.school.fase,
+        state.school.kelas
+      );
+    setState((prev) => ({
+      ...prev,
+      subjects: syncedSubjects,
+      students: syncedStudents,
+    }));
+    notify(
+      'success',
+      `Seluruh Bank TP disesuaikan ke Fase ${state.school.fase} · Kelas ${state.school.kelas}.`
+    );
   };
 
   const handleStudentsChange = (students: Student[]) => {
@@ -58,6 +144,12 @@ export default function App() {
 
   const handleSubjectsChange = (subjects: Subject[]) => {
     setState((prev) => ({ ...prev, subjects }));
+  };
+
+  const handleKokurikulerTemplatesChange = (
+    kokurikulerTemplates: KokurikulerTemplate[]
+  ) => {
+    setState((prev) => ({ ...prev, kokurikulerTemplates }));
   };
 
   const handleLoadDummy = () => {
@@ -241,10 +333,26 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'kokurikuler' && (
+          <KokurikulerInputView
+            students={state.students}
+            templates={
+              state.kokurikulerTemplates ?? DEFAULT_KOKURIKULER_TEMPLATES
+            }
+            onStudentsChange={handleStudentsChange}
+            onTemplatesChange={handleKokurikulerTemplatesChange}
+            onGoToReport={() => setActiveTab('rapor')}
+            onNotify={notify}
+          />
+        )}
+
         {activeTab === 'tp' && (
           <TpBankView
+            school={state.school}
             subjects={state.subjects}
             onChange={handleSubjectsChange}
+            onSchoolChange={handleSchoolChange}
+            onResetTpsForPhase={handleSyncTpsToCurrentPhase}
             onNotify={notify}
           />
         )}

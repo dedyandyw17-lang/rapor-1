@@ -161,7 +161,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 Rata-rata Capaian Kelas per Mata Pelajaran
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Pembandingan nilai rata-rata kelas untuk setiap muatan pelajaran Fase C
+                Pembandingan nilai rata-rata kelas untuk setiap muatan pelajaran Fase {state.school.fase}
               </p>
             </div>
           </div>
@@ -265,6 +265,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <button
               type="button"
+              onClick={() => onNavigate('kokurikuler')}
+              className="w-full p-3.5 text-left hover:bg-slate-50 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div className="flex items-start gap-3">
+                <Table2 className="w-5 h-5 text-blue-700 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    4. Input &amp; Pilihan Kokurikuler
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    Pilih dan sesuaikan kegiatan kokurikuler yang dicetak di rapor
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => onNavigate('rapor')}
               className="w-full p-3.5 text-left hover:bg-slate-50 transition-colors flex items-center justify-between gap-3 cursor-pointer"
             >
@@ -272,7 +291,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <Printer className="w-5 h-5 text-blue-700 mt-0.5 shrink-0" />
                 <div>
                   <p className="text-sm font-semibold text-slate-900">
-                    4. Pratinjau & Cetak Rapor A4/F4
+                    5. Pratinjau & Cetak Rapor A4/F4
                   </p>
                   <p className="text-xs text-slate-600">
                     Cetak per siswa atau massal satu kelas sekaligus

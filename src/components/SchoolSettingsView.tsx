@@ -226,11 +226,20 @@ export const SchoolSettingsView: React.FC<SchoolSettingsViewProps> = ({
               </label>
               <input
                 type="text"
+                list="kelas-sd-options"
                 value={school.kelas}
                 onChange={(e) => updateField('kelas', e.target.value)}
-                placeholder="V (Lima)"
+                placeholder="Contoh: V (Lima)"
                 className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
+              <datalist id="kelas-sd-options">
+                <option value="I (Satu)" />
+                <option value="II (Dua)" />
+                <option value="III (Tiga)" />
+                <option value="IV (Empat)" />
+                <option value="V (Lima)" />
+                <option value="VI (Enam)" />
+              </datalist>
             </div>
 
             <div>
@@ -247,6 +256,9 @@ export const SchoolSettingsView: React.FC<SchoolSettingsViewProps> = ({
                 <option value="C">C (Kelas 5–6)</option>
               </select>
             </div>
+            <p className="col-span-2 text-xs text-slate-500 -mt-2">
+              Mengubah Kelas atau Fase otomatis menyinkronkan Bank TP di seluruh mata pelajaran.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

@@ -37,8 +37,16 @@ export interface StudentSubjectGrade {
   isManualDescription: boolean;
 }
 
+export interface KokurikulerTemplate {
+  id: string;
+  tema: string;
+  namaKegiatan: string;
+  deskripsiTemplate: string;
+}
+
 export interface KokurikulerItem {
   id: string;
+  templateId?: string;
   tema: string;
   judulProjek: string;
   dimensi: string;
@@ -74,6 +82,7 @@ export interface ERaporState {
   school: SchoolInfo;
   subjects: Subject[];
   students: Student[];
+  kokurikulerTemplates?: KokurikulerTemplate[];
   updatedAt: string;
 }
 
@@ -82,5 +91,6 @@ export type ActiveTab =
   | 'sekolah'
   | 'siswa'
   | 'nilai'
+  | 'kokurikuler'
   | 'tp'
   | 'rapor';

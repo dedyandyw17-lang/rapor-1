@@ -1,18 +1,24 @@
 import React, { useState } from 'react';
-import { BookOpen, CheckSquare, Plus, Square, Trash2 } from 'lucide-react';
-import type { Subject, TujuanPembelajaran } from '../types/erapor';
+import { BookOpen, CheckSquare, Plus, RotateCcw, Square, Trash2 } from 'lucide-react';
+import type { SchoolInfo, Subject, TujuanPembelajaran } from '../types/erapor';
 import { extractTpsFromPhoto } from '../utils/aiClient';
 import { PhotoUploadButton } from './PhotoUploadButton';
 
 interface TpBankViewProps {
+  school: SchoolInfo;
   subjects: Subject[];
   onChange: (subjects: Subject[]) => void;
+  onSchoolChange: (school: SchoolInfo) => void;
+  onResetTpsForPhase: () => void;
   onNotify: (type: 'success' | 'error', message: string) => void;
 }
 
 export const TpBankView: React.FC<TpBankViewProps> = ({
+  school,
   subjects,
   onChange,
+  onSchoolChange,
+  onResetTpsForPhase,
   onNotify,
 }) => {
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(
@@ -218,11 +224,72 @@ export const TpBankView: React.FC<TpBankViewProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-4 h-fit">
-        <div className="flex items-center gap-2 px-2 pb-2 border-b border-slate-200">
-          <BookOpen className="w-4 h-4 text-blue-700" />
-          <h2 className="text-sm font-semibold text-slate-900">
-            Mata Pelajaran Fase C
-          </h2>
+        <div className="px-2 pb-3 border-b border-slate-200 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-blue-700 shrink-0" />
+              <h2 className="text-sm font-semibold text-slate-900">
+                Mata Pelajaran Fase {school.fase}
+              </h2>
+            </div>
+            <span className="text-xs font-medium text-slate-500">
+              Kelas {school.kelas}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              aria-label="Pilih Fase"
+              value={school.fase}
+              onChange={(e) =>
+                onSchoolChange({ ...school, fase: e.target.value })
+              }
+              className="px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <option value="A">Fase A (Kls 1–2)</option>
+              <option value="B">Fase B (Kls 3–4)</option>
+              <option value="C">Fase C (Kls 5–6)</option>
+            </select>
+            <select
+              aria-label="Pilih Kelas"
+              value={school.kelas}
+              onChange={(e) =>
+                onSchoolChange({ ...school, kelas: e.target.value })
+              }
+              className="px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              {school.fase === 'A' && (
+                <>
+                  <option value="I (Satu)">Kelas I (Satu)</option>
+                  <option value="II (Dua)">Kelas II (Dua)</option>
+                </>
+              )}
+              {school.fase === 'B' && (
+                <>
+                  <option value="III (Tiga)">Kelas III (Tiga)</option>
+                  <option value="IV (Empat)">Kelas IV (Empat)</option>
+                </>
+              )}
+              {school.fase === 'C' && (
+                <>
+                  <option value="V (Lima)">Kelas V (Lima)</option>
+                  <option value="VI (Enam)">Kelas VI (Enam)</option>
+                </>
+              )}
+              {!['I (Satu)', 'II (Dua)', 'III (Tiga)', 'IV (Empat)', 'V (Lima)', 'VI (Enam)'].includes(
+                school.kelas
+              ) && <option value={school.kelas}>{school.kelas}</option>}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={onResetTpsForPhase}
+            className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Muat TP Standar Fase {school.fase}</span>
+          </button>
         </div>
 
         <div className="space-y-1">

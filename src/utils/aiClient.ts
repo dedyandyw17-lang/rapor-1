@@ -124,6 +124,22 @@ export async function extractTpsFromPhoto(
   return json.data ?? [];
 }
 
+export async function extractKokurikulerFromPhoto(
+  file: File
+): Promise<Array<{ tema: string; namaKegiatan: string; deskripsiTemplate: string }>> {
+  const { base64, mimeType } = await fileToOptimizedBase64(file);
+  const res = await fetch('/api/ai/extract-kokurikuler', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageBase64: base64, mimeType }),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || 'Gagal mendeteksi kegiatan kokurikuler dari foto.');
+  }
+  return json.data ?? [];
+}
+
 export async function generateAiDescription(payload: {
   mode: 'subject' | 'homeroom_note' | 'p5';
   studentName: string;

@@ -325,6 +325,61 @@ Tugas Anda:
     }
   });
 
+  // 4b. Ekstrak Kegiatan Kokurikuler dari Foto Program / Catatan Sekolah
+  app.post('/api/ai/extract-kokurikuler', async (req: Request, res: Response) => {
+    try {
+      const { imageBase64, mimeType } = req.body as {
+        imageBase64?: string;
+        mimeType?: string;
+      };
+      if (!imageBase64) {
+        res.status(400).json({ error: 'Foto daftar kegiatan kokurikuler wajib diunggah.' });
+        return;
+      }
+
+      const ai = getAiClient();
+      const image = parseBase64Payload(imageBase64, mimeType);
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: {
+          parts: [
+            { inlineData: image },
+            {
+              text: 'Baca foto dokumen program atau catatan kegiatan kokurikuler SD ini. Ekstrak daftar kegiatan kokurikuler berupa Tema/Bidang, Nama Kegiatan, dan Template Deskripsi Capaian (gunakan "{nama}" sebagai pengganti nama siswa jika perlu, contoh: "Ananda {nama} aktif mengikuti...").',
+            },
+          ],
+        },
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              items: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    tema: { type: Type.STRING, description: 'Tema atau bidang kokurikuler' },
+                    namaKegiatan: { type: Type.STRING, description: 'Nama kegiatan kokurikuler' },
+                    deskripsiTemplate: { type: Type.STRING, description: 'Kalimat deskripsi capaian kegiatan' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{"items":[]}').trim());
+      res.json({ data: parsed.items ?? [] });
+    } catch (error) {
+      const formatted = formatAiError(error);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
   // 5. Penyempurnaan Deskripsi Capaian Kompetensi & Catatan Wali Kelas
   app.post('/api/ai/generate-description', async (req: Request, res: Response) => {
     try {

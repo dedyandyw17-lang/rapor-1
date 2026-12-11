@@ -1,6 +1,7 @@
 import {
   createDummyDataState,
   createInitialEmptyState,
+  DEFAULT_KOKURIKULER_TEMPLATES,
   DEFAULT_SUBJECTS,
   MAX_STUDENTS,
 } from '../data/defaults';
@@ -40,6 +41,12 @@ export function loadERaporState(): ERaporState {
       ? parsed.students.slice(0, MAX_STUDENTS)
       : [];
 
+    const kokurikulerTemplates =
+      Array.isArray(parsed.kokurikulerTemplates) &&
+      parsed.kokurikulerTemplates.length > 0
+        ? parsed.kokurikulerTemplates
+        : DEFAULT_KOKURIKULER_TEMPLATES.map((t) => ({ ...t }));
+
     return {
       school: {
         ...base.school,
@@ -47,6 +54,7 @@ export function loadERaporState(): ERaporState {
       },
       subjects,
       students,
+      kokurikulerTemplates,
       updatedAt: parsed.updatedAt ?? new Date().toISOString(),
     };
   } catch {
