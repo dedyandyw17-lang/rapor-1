@@ -1,0 +1,8 @@
+{
+  "name": "E-Rapor Kurikulum Merdeka SD",
+  "description": "Sistem Informasi E-Rapor Kurikulum Merdeka jenjang SD Fase C Kelas 5 dengan input nilai spreadsheet, bank TP otomatis, grafik capaian, cetak A4/F4, dan ekstraksi data berbasis foto AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
