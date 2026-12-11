@@ -140,6 +140,76 @@ export async function extractKokurikulerFromPhoto(
   return json.data ?? [];
 }
 
+export interface ExtractedEkskulRecord {
+  matchedStudentId: string;
+  detectedName: string;
+  activities: Array<{
+    kegiatan: string;
+    predikat: string;
+    keterangan: string;
+  }>;
+}
+
+export async function extractEkskulFromPhoto(
+  file: File,
+  students: Student[]
+): Promise<ExtractedEkskulRecord[]> {
+  const { base64, mimeType } = await fileToOptimizedBase64(file);
+  const res = await fetch('/api/ai/extract-ekskul', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      imageBase64: base64,
+      mimeType,
+      students: students.map((s) => ({
+        id: s.id,
+        namaLengkap: s.namaLengkap,
+        nis: s.nis,
+        nisn: s.nisn,
+      })),
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || 'Gagal mendeteksi data ekstrakurikuler dari foto.');
+  }
+  return json.data ?? [];
+}
+
+export interface ExtractedAbsensiRecord {
+  matchedStudentId: string;
+  detectedName: string;
+  sakit: number;
+  izin: number;
+  tanpaKeterangan: number;
+}
+
+export async function extractAbsensiFromPhoto(
+  file: File,
+  students: Student[]
+): Promise<ExtractedAbsensiRecord[]> {
+  const { base64, mimeType } = await fileToOptimizedBase64(file);
+  const res = await fetch('/api/ai/extract-absensi', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      imageBase64: base64,
+      mimeType,
+      students: students.map((s) => ({
+        id: s.id,
+        namaLengkap: s.namaLengkap,
+        nis: s.nis,
+        nisn: s.nisn,
+      })),
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || 'Gagal mendeteksi rekap absensi siswa dari foto.');
+  }
+  return json.data ?? [];
+}
+
 export async function generateAiDescription(payload: {
   mode: 'subject' | 'homeroom_note' | 'p5';
   studentName: string;

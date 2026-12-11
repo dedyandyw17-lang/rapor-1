@@ -30,6 +30,7 @@ import { StudentManagementView } from './components/StudentManagementView';
 import { GradeSpreadsheetView } from './components/GradeSpreadsheetView';
 import { KokurikulerInputView } from './components/KokurikulerInputView';
 import { TpBankView } from './components/TpBankView';
+import { LegerView } from './components/LegerView';
 import { ReportCardView } from './components/ReportCardView';
 
 interface ToastMessage {
@@ -45,6 +46,7 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
   { id: 'nilai', label: 'Input Nilai' },
   { id: 'kokurikuler', label: 'Input Kokurikuler' },
   { id: 'tp', label: 'Bank TP' },
+  { id: 'leger', label: 'Leger' },
 ];
 
 export default function App() {
@@ -207,7 +209,7 @@ export default function App() {
             E-Rapor Merdeka
           </button>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+          <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium">
             {NAV_ITEMS.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -353,6 +355,14 @@ export default function App() {
             onChange={handleSubjectsChange}
             onSchoolChange={handleSchoolChange}
             onResetTpsForPhase={handleSyncTpsToCurrentPhase}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'leger' && (
+          <LegerView
+            state={state}
+            subjects={activeSubjects}
             onNotify={notify}
           />
         )}

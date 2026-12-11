@@ -101,4 +101,33 @@
     break-inside: avoid;
     page-break-inside: avoid;
   }
+
+  .leger-print-sheet {
+    page: leger-landscape;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .leger-print-table {
+    font-size: 8.5pt !important;
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  .leger-print-table th,
+  .leger-print-table td {
+    border: 1px solid #000000 !important;
+    color: #000000 !important;
+    padding: 3px 5px !important;
+  }
+}
+
+@page leger-landscape {
+  size: A4 landscape;
+  margin: 10mm;
 }

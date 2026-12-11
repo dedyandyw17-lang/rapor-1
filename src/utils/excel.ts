@@ -681,3 +681,138 @@ export async function importERaporExcel(
     updatedAt: new Date().toISOString(),
   };
 }
+
+export function exportLegerExcel(state: ERaporState): void {
+  const wb = XLSX.utils.book_new();
+  const activeSubjects = state.subjects.filter((s) => s.enabled !== false);
+
+  const studentStats = state.students.map((s) => {
+    const scores = activeSubjects.map((subj) => {
+      const val = s.grades[subj.id]?.score;
+      return typeof val === 'number' && !Number.isNaN(val) ? val : null;
+    });
+    const valid = scores.filter((v): v is number => v !== null);
+    const sum = valid.reduce((acc, n) => acc + n, 0);
+    const avg = computeStudentAverage(s, activeSubjects);
+    return { student: s, scores, sum, avg, validCount: valid.length };
+  });
+
+  // Compute ranks (ties share same rank)
+  const rankedAverages = [...studentStats]
+    .filter((item) => item.validCount > 0)
+    .sort((a, b) => b.avg - a.avg || b.sum - a.sum);
+
+  const rankMap = new Map<string, number>();
+  let currentRank = 0;
+  let lastAvg = -1;
+  let lastSum = -1;
+  rankedAverages.forEach((item, idx) => {
+    if (item.avg !== lastAvg || item.sum !== lastSum) {
+      currentRank = idx + 1;
+      lastAvg = item.avg;
+      lastSum = item.sum;
+    }
+    rankMap.set(item.student.id, currentRank);
+  });
+
+  const headers = [
+    'No',
+    'NIS',
+    'NISN',
+    'Nama Peserta Didik',
+    ...activeSubjects.map((subj) => subj.shortName || subj.code),
+    'Jumlah',
+    'Rata-Rata',
+    'Peringkat',
+    'Sakit',
+    'Izin',
+    'Tanpa Ket.',
+    'Ekstrakurikuler',
+  ];
+
+  const rows: Array<Array<string | number>> = studentStats.map((item, idx) => [
+    idx + 1,
+    item.student.nis,
+    item.student.nisn,
+    item.student.namaLengkap,
+    ...item.scores.map((v) => (v !== null ? v : '')),
+    item.validCount > 0 ? item.sum : '',
+    item.avg > 0 ? Number(item.avg.toFixed(1)) : '',
+    rankMap.get(item.student.id) ?? '',
+    item.student.ketidakhadiran?.sakit ?? 0,
+    item.student.ketidakhadiran?.izin ?? 0,
+    item.student.ketidakhadiran?.tanpaKeterangan ?? 0,
+    item.student.ekstrakurikuler
+      .map((e) => `${e.kegiatan} (${e.predikat})`)
+      .join('; '),
+  ]);
+
+  // Footer summary rows
+  const subjectAverages = activeSubjects.map((subj) => {
+    const vals = studentStats
+      .map((item) => item.student.grades[subj.id]?.score)
+      .filter((v): v is number => typeof v === 'number' && !Number.isNaN(v));
+    if (vals.length === 0) return '';
+    return Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1));
+  });
+  const subjectMax = activeSubjects.map((subj) => {
+    const vals = studentStats
+      .map((item) => item.student.grades[subj.id]?.score)
+      .filter((v): v is number => typeof v === 'number' && !Number.isNaN(v));
+    return vals.length > 0 ? Math.max(...vals) : '';
+  });
+  const subjectMin = activeSubjects.map((subj) => {
+    const vals = studentStats
+      .map((item) => item.student.grades[subj.id]?.score)
+      .filter((v): v is number => typeof v === 'number' && !Number.isNaN(v));
+    return vals.length > 0 ? Math.min(...vals) : '';
+  });
+
+  const allValidAvgs = studentStats.filter((x) => x.avg > 0).map((x) => x.avg);
+  const overallClassAvg =
+    allValidAvgs.length > 0
+      ? Number(
+          (
+            allValidAvgs.reduce((a, b) => a + b, 0) / allValidAvgs.length
+          ).toFixed(1)
+        )
+      : '';
+
+  const sheetData: Array<Array<string | number>> = [
+    [`LEGER NILAI PESERTA DIDIK — ${state.school.namaSekolah.toUpperCase()}`],
+    [
+      `Kelas ${state.school.kelas} · Fase ${state.school.fase} · Semester ${state.school.semester} · Tahun Pelajaran ${state.school.tahunPelajaran}`,
+    ],
+    [],
+    headers,
+    ...rows,
+    ['', '', '', 'Rata-Rata Kelas', ...subjectAverages, '', overallClassAvg, '', '', '', '', ''],
+    ['', '', '', 'Nilai Tertinggi', ...subjectMax, '', '', '', '', '', '', ''],
+    ['', '', '', 'Nilai Terendah', ...subjectMin, '', '', '', '', '', '', ''],
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(sheetData);
+  ws['!cols'] = [
+    { wch: 5 },
+    { wch: 12 },
+    { wch: 13 },
+    { wch: 28 },
+    ...activeSubjects.map(() => ({ wch: 13 })),
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 7 },
+    { wch: 7 },
+    { wch: 11 },
+    { wch: 28 },
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Leger Kelas');
+  const safeClass = (state.school.kelas || 'SD').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeYear = (state.school.tahunPelajaran || '2025_2026').replace(
+    /[^a-zA-Z0-9_-]/g,
+    '_'
+  );
+  XLSX.writeFile(wb, `Leger_Nilai_Kelas_${safeClass}_${safeYear}.xlsx`);
+}
+

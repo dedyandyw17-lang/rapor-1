@@ -93,4 +93,5 @@ export type ActiveTab =
   | 'nilai'
   | 'kokurikuler'
   | 'tp'
+  | 'leger'
   | 'rapor';

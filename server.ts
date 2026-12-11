@@ -380,6 +380,148 @@ Tugas Anda:
     }
   });
 
+  // 4c. Ekstrak Data Ekstrakurikuler per Siswa dari Foto
+  app.post('/api/ai/extract-ekskul', async (req: Request, res: Response) => {
+    try {
+      const { imageBase64, mimeType, students } = req.body as {
+        imageBase64?: string;
+        mimeType?: string;
+        students?: Array<{ id: string; namaLengkap: string; nis?: string; nisn?: string }>;
+      };
+      if (!imageBase64) {
+        res.status(400).json({ error: 'Foto daftar ekstrakurikuler wajib diunggah.' });
+        return;
+      }
+
+      const ai = getAiClient();
+      const image = parseBase64Payload(imageBase64, mimeType);
+      const studentList = (students ?? [])
+        .map((s) => `- id: "${s.id}", nama: "${s.namaLengkap}", nis: "${s.nis ?? ''}", nisn: "${s.nisn ?? ''}"`)
+        .join('\n');
+
+      const prompt = `Baca foto daftar / nilai kegiatan ekstrakurikuler siswa SD ini.
+Daftar siswa yang terdaftar di kelas saat ini:
+${studentList || '(Belum ada siswa terdaftar)'}
+
+Tugas Anda:
+1. Cocokkan setiap baris siswa pada foto dengan daftar siswa di sistem (isi matchedStudentId dengan id siswa yang cocok, atau "" jika tidak cocok).
+2. Ekstrak daftar kegiatan ekstrakurikuler yang diikuti setiap siswa beserta Nama Kegiatan (misal Pramuka, Drumband, Pencak Silat, Seni Tari, Tahfidz, Futsal), Predikat ("Sangat Baik", "Baik", "Cukup", atau "Kurang"), dan Keterangan singkat (jika tidak ada di foto, buatkan 1 kalimat keterangan rapor yang sesuai dengan predikatnya).`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: {
+          parts: [
+            { inlineData: image },
+            { text: prompt },
+          ],
+        },
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              records: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    matchedStudentId: { type: Type.STRING, description: 'ID siswa yang cocok atau ""' },
+                    detectedName: { type: Type.STRING, description: 'Nama siswa yang terbaca di foto' },
+                    activities: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        properties: {
+                          kegiatan: { type: Type.STRING, description: 'Nama kegiatan ekstrakurikuler' },
+                          predikat: { type: Type.STRING, description: 'Sangat Baik, Baik, Cukup, atau Kurang' },
+                          keterangan: { type: Type.STRING, description: 'Keterangan capaian ekstrakurikuler' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{"records":[]}').trim());
+      res.json({ data: parsed.records ?? [] });
+    } catch (error) {
+      const formatted = formatAiError(error);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // 4d. Ekstrak Rekap Absensi / Ketidakhadiran Siswa dari Foto
+  app.post('/api/ai/extract-absensi', async (req: Request, res: Response) => {
+    try {
+      const { imageBase64, mimeType, students } = req.body as {
+        imageBase64?: string;
+        mimeType?: string;
+        students?: Array<{ id: string; namaLengkap: string; nis?: string; nisn?: string }>;
+      };
+      if (!imageBase64) {
+        res.status(400).json({ error: 'Foto daftar absensi siswa wajib diunggah.' });
+        return;
+      }
+
+      const ai = getAiClient();
+      const image = parseBase64Payload(imageBase64, mimeType);
+      const studentList = (students ?? [])
+        .map((s) => `- id: "${s.id}", nama: "${s.namaLengkap}", nis: "${s.nis ?? ''}", nisn: "${s.nisn ?? ''}"`)
+        .join('\n');
+
+      const prompt = `Baca foto rekap ketidakhadiran / buku absensi siswa SD ini secara cermat.
+Daftar siswa yang terdaftar di kelas saat ini:
+${studentList || '(Belum ada siswa terdaftar)'}
+
+Tugas Anda:
+1. Cocokkan setiap siswa pada foto dengan daftar siswa di sistem (isi matchedStudentId dengan id siswa yang cocok, atau "" jika tidak cocok).
+2. Ekstrak jumlah hari Sakit (S), Izin (I), dan Tanpa Keterangan / Alpha (A / TK). Jika kosong atau tertulis "-", isi 0.`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: {
+          parts: [
+            { inlineData: image },
+            { text: prompt },
+          ],
+        },
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              records: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    matchedStudentId: { type: Type.STRING, description: 'ID siswa yang cocok atau ""' },
+                    detectedName: { type: Type.STRING, description: 'Nama siswa yang terbaca di foto' },
+                    sakit: { type: Type.INTEGER, description: 'Jumlah hari sakit (>= 0)' },
+                    izin: { type: Type.INTEGER, description: 'Jumlah hari izin (>= 0)' },
+                    tanpaKeterangan: { type: Type.INTEGER, description: 'Jumlah hari tanpa keterangan / alpha (>= 0)' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{"records":[]}').trim());
+      res.json({ data: parsed.records ?? [] });
+    } catch (error) {
+      const formatted = formatAiError(error);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
   // 5. Penyempurnaan Deskripsi Capaian Kompetensi & Catatan Wali Kelas
   app.post('/api/ai/generate-description', async (req: Request, res: Response) => {
     try {
